@@ -28,8 +28,8 @@ Triggered when registering or approving a new weather station.
       "thingName": "Device123456"
   }
   ```
-  > [!NOTE]
-  > The Lambda automatically extracts the numeric suffix from the `thingName` (e.g., `Device123456` → `123456`) to define the device ID.
+> [!NOTE]
+> The Lambda automatically extracts the numeric suffix from the `thingName` (e.g., `Device123456` → `123456`) to define the device ID.
 * **Successful Response**:
   A base64-encoded ZIP file with `Content-Type: application/zip` and `Content-Disposition: attachment; filename="Device123456_credentials.zip"`.
 * **ZIP Archive Internal Structure**:
