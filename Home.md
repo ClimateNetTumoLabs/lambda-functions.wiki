@@ -1,1 +1,43 @@
-Welcome to the lambda-functions wiki!
+# ⚡ ClimateNet Lambda Functions Wiki
+
+Welcome to the **ClimateNet Lambda Functions** wiki! This repository houses the serverless operations, database integrations, and provisioning workflows that power the ClimateNet climate telemetry network.
+
+---
+
+## 🗺️ System & Repository Overview
+
+Our serverless backend is divided into distinct directories and components, each serving a specific role in our IoT and web services:
+
+| Component / Directory | Trigger Type | Target Service | Purpose / Action |
+| :--- | :--- | :--- | :--- |
+| **`climate_net_api`** | HTTP Request (API Gateway) | AWS RDS (PostgreSQL) | Retrieves historical and real-time climate data from the database. |
+| **`data_to_rds`** | MQTT Messages (IoT Core) | AWS RDS (PostgreSQL) | Listens to incoming sensor payloads and stores them in the database. |
+| **`certificate_auto_gen`** | Admin Trigger | AWS IoT Core | Provisions IoT Things, creates certificates/keys, and packages credentials. |
+| **`mail_service`** | Admin Trigger | AWS SES v2 | Dispatches custom template-based HTML emails with credentials attached. |
+
+---
+
+## 📖 Wiki Navigation & Guides
+
+Explore the following pages for setup tutorials, reference guides, and configurations:
+
+### ⚙️ Onboarding & Core Automations
+* 🔑 **[Certificate & Mail Automations](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Certificate-Automations)**
+  * Detailed specifications for `certificate_auto_gen` and `mail_service` Lambdas.
+  * Learn how dynamically requested DIY climate station certificates are generated, packaged into ZIP format, and emailed to users with custom HTML templates.
+  * Covers payload formats, SES email templates, message threading, and secret configurations.
+
+### 🛠️ AWS Deployment Tutorials
+* 📦 **[Creating AWS Lambda Functions](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Creating-AWS-Lambda-function)**
+  * A step-by-step guide to writing Python handlers locally, packaging dependencies into virtual environments, and uploading ZIP deployment packages to AWS Lambda.
+* 🔗 **[Creating AWS API Gateway HTTP APIs](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Creating-AWS-API-Gateway)**
+  * How to set up an HTTP API in API Gateway, hook it up to a Lambda target, configure GET routes (`/getData`), and retrieve your deployment invocation URLs.
+
+### 📁 Repository Structure Reference
+* 📄 **[Home Page Documentation](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Home-Page-Documentation)**
+  * Explains the directory layout and folder contents of the repository.
+
+---
+
+> [!NOTE]
+> All automated services use a local `config.py` module to store active keys and region targets. For templates and schemas, check out the **[Configuration & Secrets Management](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Certificate-Automations#3-configuration--secrets-management)** guide.
