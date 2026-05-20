@@ -1,12 +1,12 @@
 # ⚡ ClimateNet Lambda Functions Wiki
 
-Welcome to the **ClimateNet Lambda Functions** wiki! This repository houses the serverless operations, database integrations, and provisioning workflows that power the ClimateNet climate telemetry network.
+Welcome to the **ClimateNet Lambda Functions** wiki! This repository houses the AWS Lambda functions, database integrations, and automated provisioning scripts that support the main ClimateNet Django backend and IoT telemetry network.
 
 ---
 
 ## 🗺️ System & Repository Overview
 
-Our serverless backend is divided into distinct directories and components, each serving a specific role in our IoT and web services:
+This repository contains helper services, integrations, and serverless functions that connect and support our backend:
 
 | Component / Directory | Trigger Type | Target Service | Purpose / Action |
 | :--- | :--- | :--- | :--- |
