@@ -14,6 +14,8 @@ This repository contains helper services, integrations, and serverless functions
 | **`data_to_rds`** | MQTT Messages (IoT Core) | AWS RDS (PostgreSQL) | Listens to incoming sensor payloads and stores them in the database. |
 | **`certificate_auto_gen`** | Admin Trigger | AWS IoT Core | Provisions IoT Things, creates certificates/keys, and packages credentials. |
 | **`mail_service`** | Admin Trigger | AWS SES v2 | Dispatches custom template-based HTML emails with credentials attached. |
+| **`cognito-custom-message`** | Cognito Trigger | Cognito User Pool | Replaces the default verification email with a branded ClimateNet email and verify link. |
+| **`cognito-post-confirmation`** | Cognito Trigger | Django Backend | Notifies Django via webhook once a user confirms their email address. |
 
 ---
 
@@ -26,6 +28,10 @@ Explore the following pages for setup tutorials, reference guides, and configura
   * Detailed specifications for `certificate_auto_gen` and `mail_service` Lambdas.
   * Learn how dynamically requested DIY climate station certificates are generated, packaged into ZIP format, and emailed to users with custom HTML templates.
   * Covers payload formats, SES email templates, message threading, and secret configurations.
+* 🔐 **[Cognito Authentication](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Cognito-Authentication)**
+  * Specifications for the `cognito-custom-message` and `cognito-post-confirmation` Lambdas.
+  * Explains the sign-up flow where Cognito handles email verification only, while Django remains the source of truth for accounts.
+  * Covers trigger setup, environment variables, the webhook contract, and the shared-secret configuration.
 
 ### 🛠️ AWS Deployment Tutorials
 * 📦 **[Creating AWS Lambda Functions](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Creating-AWS-Lambda-function)**

@@ -5,6 +5,7 @@
 
 # Core Automations
 - [Certificate & Mail Automations](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Certificate-Automations)
+- [Cognito Authentication](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Cognito-Authentication)
 
 # Guides & Tutorials
 - [Creating AWS Lambda Function](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Creating-AWS-Lambda-function)
