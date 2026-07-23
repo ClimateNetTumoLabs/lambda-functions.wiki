@@ -24,6 +24,9 @@ This repository contains helper services, integrations, and serverless functions
 Explore the following pages for setup tutorials, reference guides, and configurations:
 
 ### ⚙️ Onboarding & Core Automations
+* 🌡️ **[ClimateNet Data API](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/ClimateNet-Data-API)**
+  * Setup guide for the `climate_net_api` Lambda behind the public `/getData` endpoint.
+  * Covers the deployment package build, function configuration, environment variables, test events, and the API contract.
 * 🔑 **[Certificate & Mail Automations](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Certificate-Automations)**
   * Detailed specifications for `certificate_auto_gen` and `mail_service` Lambdas.
   * Learn how dynamically requested DIY climate station certificates are generated, packaged into ZIP format, and emailed to users with custom HTML templates.
@@ -46,4 +49,6 @@ Explore the following pages for setup tutorials, reference guides, and configura
 ---
 
 > [!NOTE]
-> All automated services use a local `config.py` module to store active keys and region targets. For templates and schemas, check out the **[Configuration & Secrets Management](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Certificate-Automations#3-configuration--secrets-management)** guide.
+> Most automated services use a local `config.py` module to store active keys and region targets. For templates and schemas, check out the **[Configuration & Secrets Management](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Certificate-Automations#3-configuration--secrets-management)** guide.
+>
+> Two exceptions read their configuration from **Lambda environment variables**, so credentials are never bundled into the deployment package: `climate_net_api` and the Cognito triggers.

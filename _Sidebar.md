@@ -4,6 +4,7 @@
 - [Home Page Documentation](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Home-Page-Documentation)
 
 # Core Automations
+- [ClimateNet Data API](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/ClimateNet-Data-API)
 - [Certificate & Mail Automations](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Certificate-Automations)
 - [Cognito Authentication](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Cognito-Authentication)
 
