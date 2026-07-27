@@ -26,6 +26,17 @@ JSON (gzipped when large)         JSON (field-allowlisted)
 > and `/getDevices` never opens a database connection, so an outage on one side
 > does not affect the other.
 
+## Quick Start
+
+List devices, fetch readings, optionally by date range. Wide ranges may return
+gzipped — add `--compressed`.
+
+```bash
+curl "https://emvnh9buoh.execute-api.us-east-1.amazonaws.com/getDevices"
+curl "https://emvnh9buoh.execute-api.us-east-1.amazonaws.com/getData?device_id=8"
+curl --compressed "https://emvnh9buoh.execute-api.us-east-1.amazonaws.com/getData?device_id=8&start_time=2025-01-01&end_time=2025-01-31"
+```
+
 ---
 
 ## Setup
