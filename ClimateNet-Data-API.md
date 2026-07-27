@@ -1,20 +1,30 @@
 # ClimateNet Data API (`climate_net_api`)
 
-The Lambda behind the public `/getData` endpoint. Reads per-device tables from
-RDS (PostgreSQL) and serves them as JSON through an API Gateway **HTTP API**.
+The Lambda behind the public developer API. Serves two routes through one API
+Gateway **HTTP API**: climate readings from RDS, and the device list that tells
+callers which `device_id` values exist.
 
 ```text
-Browser / frontend
-   │  GET /getData?device_id=8&start_time=…&end_time=…
-   ▼
+GET /getData?device_id=8&…          GET /getDevices
+   │                                   │
+   ▼                                   ▼
 API Gateway (HTTP API, payload format 2.0)
-   │
-   ▼
-climate_net_api Lambda ──► RDS PostgreSQL   device8, device12, …
-   │
-   ▼
-JSON  (gzipped when large)
+   │                                   │
+   ▼                                   ▼
+climate_net_api Lambda ──────────────────┐
+   │                                     │
+   ▼                                     ▼
+RDS PostgreSQL                    Django backend
+device8, device12, …              climatenet.am/api/list/
+   │                                     │
+   ▼                                     ▼
+JSON (gzipped when large)         JSON (field-allowlisted)
 ```
+
+> [!NOTE]
+> The two routes have **no shared dependency**. `/getData` never calls Django,
+> and `/getDevices` never opens a database connection, so an outage on one side
+> does not affect the other.
 
 ---
 
@@ -68,13 +78,15 @@ CORS headers, which reads as a CORS bug.
 
 ### 4. Set environment variables
 
-| Variable      | Required | Default   |
-| ------------- | -------- | --------- |
-| `DB_HOST`     | yes      | —         |
-| `DB_USER`     | yes      | —         |
-| `DB_PASSWORD` | yes      | —         |
-| `DB_NAME`     | yes      | —         |
-| `DB_SSLMODE`  | no       | `require` |
+| Variable            | Required          | Default                           |
+| ------------------- | ----------------- | --------------------------------- |
+| `DB_HOST`           | for `/getData`    | —                                 |
+| `DB_USER`           | for `/getData`    | —                                 |
+| `DB_PASSWORD`       | for `/getData`    | —                                 |
+| `DB_NAME`           | for `/getData`    | —                                 |
+| `DB_SSLMODE`        | no                | `require`                         |
+| `BOT_SHARED_SECRET` | for `/getDevices` | —                                 |
+| `DEVICES_URL`       | no                | `https://climatenet.am/api/list/` |
 
 This Lambda uses **environment variables, not `config.py`**, so credentials are
 never bundled into the deployment package. A missing variable produces a 500
@@ -85,10 +97,19 @@ naming it in CloudWatch.
 > `prefer`, which silently falls back to an unencrypted connection if the TLS
 > handshake fails.
 
+> [!IMPORTANT]
+> `BOT_SHARED_SECRET` must match `BOT_SHARED_SECRET` in the Django backend's
+> environment. Django gates the device list on a `Referer`/`Origin` allowlist or
+> on this secret; a Lambda sends neither header, so the secret is the only way
+> through. If they differ, `/getDevices` returns 502.
+
 ### 5. Connect API Gateway
 
 **Develop → Routes → Create**: method `GET`, path `/getData`, then
 **Attach integration → Lambda function**, payload format **2.0**.
+
+Repeat for `/getDevices`, attaching the **same** integration — one function
+serves both routes, so no second Lambda or invoke permission is needed.
 
 See [Creating AWS API Gateway](https://github.com/ClimateNetTumoLabs/lambda-functions/wiki/Creating-AWS-API-Gateway).
 
@@ -124,8 +145,8 @@ See [Creating AWS API Gateway](https://github.com/ClimateNetTumoLabs/lambda-func
 }
 ```
 
-Vary `queryStringParameters` only — the handler reads nothing else from the
-event:
+Vary `queryStringParameters` for the `/getData` cases — the handler reads
+nothing else from the event on that route:
 
 | Event            | `queryStringParameters`          | Expected                     |
 | ---------------- | -------------------------------- | ---------------------------- |
@@ -133,6 +154,10 @@ event:
 | `narrow-range`   | `device_id` + a one-day range    | 200, plain JSON              |
 | `wide-range`     | `device_id` + a multi-year range | 200, `isBase64Encoded: true` |
 | `bad-input`      | `{"device_id":"abc"}`            | 400 with CORS headers        |
+
+For `/getDevices`, change `rawPath` to `/getDevices` and set
+`queryStringParameters` to `null` — that route dispatches on the path and takes
+no parameters.
 
 On `wide-range` the console shows base64 gibberish — that is the gzip working,
 not a failure. Check `Duration` < 30,000 ms and `Max memory used` < 1024 MB.
@@ -145,9 +170,79 @@ https://<api-id>.execute-api.us-east-1.amazonaws.com/getData?device_id=8&start_t
 
 ---
 
-## API Contract
+## API Contract: `GET /getDevices`
 
-`GET /getData`
+The public device list — which `device_id` values `/getData` accepts. Takes no
+parameters.
+
+```json
+[
+    {
+        "id": 1,
+        "generated_id": 8,
+        "location": "V. Sargsyan",
+        "location_en": "V. Sargsyan",
+        "location_hy": "Վ․ Սարգսյան",
+        "region": "Yerevan",
+        "region_en": "Yerevan",
+        "region_hy": "Երևան",
+        "country": "Armenia",
+        "country_en": "Armenia",
+        "country_hy": "Հայաստան",
+        "latitude": "40.185285",
+        "longitude": "44.560020",
+        "LTR390": "valid",
+        "BME280": "valid",
+        "PMS5003": "valid",
+        "Wind": "valid",
+        "Rainfall": "valid",
+        "Status": "online",
+        "last_updated": "2026-07-27T12:54:17.510741+04:00",
+        "created_at": "2023-11-16T16:32:00+04:00",
+        "issues": []
+    }
+]
+```
+
+Pass `generated_id` to `/getData` as `device_id`.
+
+### Where this data comes from
+
+Not from RDS. There is **no device registry in the database** — the only thing
+RDS holds is one readings table per device. The metadata above lives in the
+Django backend's own database, and the Lambda fetches it from
+`DEVICES_URL` (default `https://climatenet.am/api/list/`) with the
+`X-Bot-Secret` header.
+
+The backend already restricts anonymous callers to devices with public
+visibility, and excludes devices with no data, so the Lambda applies no filter
+of its own beyond the field allowlist.
+
+Responses are UTF-8 with `Content-Type: application/json; charset=utf-8`, so the
+Armenian `_hy` fields arrive readable rather than as `\uXXXX` escapes. Both
+forms are valid JSON and parse identically, but the escaped form is unreadable
+in curl and roughly twice the bytes.
+
+> [!WARNING]
+> `DEVICE_FIELDS` in `lambda_function.py` is an **allowlist, not a blocklist**.
+> The Django response also carries `owner`, `owner_email`, `owner_is_admin`,
+> `visibility` and `request_origin` — none of which belong on a public endpoint.
+> Keeping it an allowlist means a field added to the Django model is not
+> published here automatically. Do not replace it with a passthrough.
+>
+> This is also why the route cannot be an API Gateway `HTTP_PROXY` integration:
+> HTTP APIs cannot transform response bodies, so a proxy would republish those
+> fields verbatim.
+
+| Code | Meaning                                          |
+| ---- | ------------------------------------------------ |
+| 200  | Success                                          |
+| 502  | Django backend unreachable, or the shared secret does not match |
+| 500  | `BOT_SHARED_SECRET` unset; details in CloudWatch |
+
+---
+
+## API Contract: `GET /getData`
 
 | Parameter    | Required          | Format                                   |
 | ------------ | ----------------- | ---------------------------------------- |
@@ -305,6 +400,9 @@ for one Python minor version, so reverting the runtime alone gives
 | 502, browser reports a CORS error     | Raise memory to 1024 MB; real error is in CloudWatch               |
 | Console shows base64 gibberish        | Expected — the response was gzipped                                |
 | curl prints binary                    | Add `--compressed`                                                 |
+| `/getDevices` returns 502             | Backend down, or `BOT_SHARED_SECRET` does not match Django's       |
+| `/getDevices` returns 500             | `BOT_SHARED_SECRET` not set on the function                        |
+| `/getDevices` returns readings        | Path mismatch — the handler matches the last segment, `getDevices` |
 
 **Known limitation:** CORS headers are attached to every response the function
 returns, but not to ones API Gateway generates itself (502, 504, 429). Those
