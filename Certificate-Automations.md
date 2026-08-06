@@ -101,10 +101,11 @@ All requests are sent via **POST** with a JSON body.
 #### Field Details
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `event` | String | Yes | Type of notification (`notify`, `approval`, `rejection`, `termination`). |
+| `event` | String | Yes | Type of notification (`notify`, `approval`, `rejection`, `termination`, `password_reset`). |
 | `recipient` | String | Yes | Recipient email address. |
 | `name` | String | No | Recipient full name (for template personalization). |
 | `access_uuid` | String | No | Unique access request UUID used to construct links. |
+| `reset_link` | String | No | Full password-reset URL, including its `#uid=…&token=…` fragment. Used by `password_reset`. |
 | `attachment` | String | No | Base64-encoded string of the file to attach. |
 | `attachment_filename` | String | No | Filename of the attachment (defaults to `attachment.zip`). |
 
@@ -115,9 +116,34 @@ All requests are sent via **POST** with a JSON body.
 | `approval` | Your ClimateNet DIY Kit Has Been Approved! | `approval.html` |
 | `rejection` | Update on Your ClimateNet DIY Kit Request | `decline.html` |
 | `termination` | ClimateNet Device Termination Notice | `termination.html` |
+| `password_reset` | Reset your ClimateNet password | `reset_password.html` |
+
+An unrecognised `event` is rejected outright (`Unknown event '<x>'`) and no mail
+is sent, so a new email type always means adding an entry to `TEMPLATES` in
+`lambda_function.py`.
+
+#### Template Variables
+
+Every template is rendered with `recipient_name`, `recipient_email` and
+`cache_buster`. Any other key in the request body reaches the Lambda but is
+forwarded into the template **only if it is listed in
+`PASSTHROUGH_VARIABLES`** — currently `access_uuid` and `reset_link`. The
+allow-list is deliberate: passing the whole body through would let a caller
+inject arbitrary markup by naming a key after a placeholder in `base.html`.
+
+> [!WARNING]
+> A variable a template uses but the Lambda does not forward fails silently —
+> the `{{placeholder}}` survives into the delivered email, which looks correct
+> apart from a dead link. Add the key to `PASSTHROUGH_VARIABLES` alongside any
+> template that needs it.
 
 > [!NOTE]
 > All templates are hosted on: `https://climatenet.am/statics/mail/`
+>
+> They are fetched at runtime rather than bundled with the Lambda, so a new
+> template must be uploaded there before its event works — otherwise the call
+> fails with `Template file not found`. Since `_TEMPLATE_CACHE` survives warm
+> invocations, a replaced template can take a cold start to show up.
 
 ---
 

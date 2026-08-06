@@ -54,6 +54,14 @@ Handles `CustomMessage_SignUp`, `CustomMessage_ResendCode`, and
 `CustomMessage_ForgotPassword`. Any other trigger source passes through
 untouched.
 
+> [!NOTE]
+> The `CustomMessage_ForgotPassword` branch is currently unreachable. Password
+> resets are owned by Django — it issues its own token and sends the email
+> through `mail_service` (`password_reset` event), never calling Cognito's
+> `ForgotPassword`. This is deliberate: the pool is wiped periodically, so an
+> account may have no entry in it. The branch is left in place in case that
+> ever changes, but it is not the live path.
+
 ### Environment Variables
 | Variable | Example | Purpose |
 |----------|---------|---------|
